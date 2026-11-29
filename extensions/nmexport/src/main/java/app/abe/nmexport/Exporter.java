@@ -146,9 +146,40 @@ public final class Exporter {
         }
         long since = Prefs.installedAt(ctx);
         for (Rows.Row r : Rows.completed(ctx)) {
-            if (r.updateMs >= since && !Prefs.isSaved(ctx, r.id)) {
+            if (r.updateMs >= since && !stillSaved(ctx, r.id)) {
                 enqueue(ctx, r.id, false);
             }
+        }
+    }
+
+    /**
+     * Whether {@code id}'s exported copy is still really there. A record of a past successful
+     * export does not mean the file still exists - the user may have deleted it since (from a
+     * file manager, Gallery, etc.), and in that case this is meant to be picked up and saved
+     * again, not silently skipped forever because of a stale "already saved" flag.
+     */
+    private static boolean stillSaved(Context ctx, String id) {
+        String uriStr = Prefs.savedUri(ctx, id);
+        if (uriStr == null) {
+            return false;
+        }
+        if (fileExists(ctx, uriStr)) {
+            return true;
+        }
+        Prefs.forget(ctx, id); // the record is stale; let it be queued again
+        return false;
+    }
+
+    private static boolean fileExists(Context ctx, String uriStr) {
+        Uri uri = Uri.parse(uriStr);
+        if ("file".equals(uri.getScheme())) {
+            String path = uri.getPath();
+            return path != null && new File(path).exists();
+        }
+        try (android.content.res.AssetFileDescriptor afd = ctx.getContentResolver().openAssetFileDescriptor(uri, "r")) {
+            return afd != null;
+        } catch (Exception e) {
+            return false; // gone, or the MediaStore row was deleted along with it
         }
     }
 
@@ -187,7 +218,7 @@ public final class Exporter {
         if (id == null) {
             return;
         }
-        if (!manual && (Prefs.isSaved(ctx, id) || Prefs.lastError(ctx, id) != null)) {
+        if (!manual && (stillSaved(ctx, id) || Prefs.lastError(ctx, id) != null)) {
             return; // saved already, or failed before (retry only by hand, so it does not nag on every start)
         }
         if (!QUEUED.add(id)) {
