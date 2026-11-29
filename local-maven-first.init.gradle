@@ -1,0 +1,8 @@
+// Puts the vendored Morphe jars ahead of the GitHub Packages repo, so a local build needs no GitHub token.
+beforeSettings { settings ->
+    settings.dependencyResolutionManagement {
+        repositories {
+            maven { url = uri("C:/Users/ygutt/Desktop/Projects/netmirror-patches/local-maven") }
+        }
+    }
+}
