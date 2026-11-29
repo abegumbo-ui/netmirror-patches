@@ -12,6 +12,15 @@ Morphe patches for NetMirror (`com.community.newroom`).
 ## Included Patches
 
 <details>
+  <summary><code>Disable self-updater</code></summary>
+
+  Stops the app's own built-in self-update mechanism (it ships its own updater instead of using an
+  app store) from ever starting. Without this, it could silently download and prompt to install
+  the official, un-patched APK over this patched one - which Android would refuse outright because
+  the two are signed with different keys, forcing an uninstall that would wipe out every patch.
+</details>
+
+<details>
   <summary><code>Save downloads to storage</code></summary>
 
   Copies every finished in-app download out of NetMirror's private cache and into
